@@ -26,10 +26,6 @@ Every request to a CORI data bucket is written to an S3 server access log.
 This resource turns those logs into charts: who is downloading what, from
 which bucket, and how that changes over time.
 
-Code cells are set `eval: false` in the document front matter because
-rendering them queries several months of live log data. Run them
-interactively against a real window.
-
 ## Where the logs live
 
 Server access logging is enabled on every allowlisted bucket except

@@ -1,5 +1,4 @@
-# CORI Data Verse — Content Plan
-## Conference Prep: October 2026
+# CORI Data Verse — Content & Deployment Plan
 
 ---
 
@@ -741,4 +740,105 @@ Sections deferred from v1 templates — revisit after conference:
 
 ---
 
-*Last updated: 2026-09-02*
+## Re-deployment plan: a pipeline that holds no AWS credential on GitHub (2026-11-05)
+
+Appended, not replacing anything above. The record of what was found after the 2026-11-02 AWS key leak is in this repository's `CLAUDE.md`, under "Deploy credentials after the 2026-11-02 AWS key leak (findings 2026-11-05)"; this is the decided direction that follows from it. The companion record, with the same rule applied to the RIH prototype and its hosting work items, is the section "Revision 2026-11-05: deploy credentials and the platform boundary" at the end of `cori.agent/docs/rih-prototype-sprint-plan-2026-10-16.md` (work item H-15 there is this re-deployment).
+
+### The rule this follows
+No AWS credential, long-term or temporary, is obtainable by anything running on GitHub. A GitHub Actions secret is decrypted into the runner as plaintext, log masking is exact-string so any encoding defeats it, and write access to a repository carries read access to its secrets. GitHub OIDC removes the stored key but code on an allowed ref still mints and can print the temporary credentials, so it moves the trust rather than removing it. GitHub stays the code repository; anything that holds AWS permissions runs on AWS and reads GitHub, never the other way round.
+
+That rules out the interim OIDC option recorded in `CLAUDE.md`. It is kept there as considered and rejected, not as the plan.
+
+### What is being replaced
+- `.github/workflows/build.yml`: dispatch, pull requests to `main`, pushes to `dev/**` and `development`. Calls `configure-aws-credentials` with static secrets, syncs `s3://cori.data.verse/dev/content/`, runs `npm run build`.
+- `.github/workflows/deploy.yml`: dispatch and pushes to `main`. Same static secrets, promotes `dev/content/` to `prod/content/` with `aws s3 sync --delete`, pulls `prod/content/` down into `content/`, runs `npm run build`, uploads `out/`, publishes to GitHub Pages.
+
+Both fail now because the key is deleted, so there is no working pipeline to preserve. That makes this a replacement rather than a migration.
+
+### Target shape
+- One Amplify Hosting app for the static export. Amplify pulls through the GitHub App and the build runs under an AWS service role, so the content sync that needed a key on GitHub becomes an ordinary `aws s3 sync` inside the build.
+- `main` connected, auto build on. No other branch connected; auto build is a per-branch setting, so a branch can be connected without being allowed to build. Previews off, which Amplify enforces anyway for a public repository whose app needs a service role.
+- A dedicated service role for this app, not shared with the `cori.agent` Amplify apps. Read on `s3://cori.data.verse/prod/content/*` and nothing else. The site build reads prod content; it never writes.
+- Promotion (dev to prod) separated from the site build, because it is the only writing step. It runs as its own AWS-side job with its own role holding write on `prod/content/*`, started deliberately or on a schedule. A second Amplify app on a `promote` branch would work but would hand build-time code a writing role, which is the pattern being removed.
+- `main` protected: required pull request review, no direct push. Code on the connected branch builds with the role, so what can reach `main` is what can act as the role.
+
+### GitHub-side changes
+- Delete `build.yml` and `deploy.yml`. Not trimmed: the content they need is not readable without credentials, so a GitHub-side check cannot build the site at all.
+- Delete the `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` Actions secrets. Delete, not rotate — this repository should hold no AWS credential.
+- Disable GitHub Pages publishing once Amplify serves the site.
+
+### To settle before building
+- Settled 2026-11-05 (John): `s3://cori.data.verse` is not to have public read access without credentials. The site build needs a role with read on `prod/content/*`, and the promotion step a separate role with write on `prod/content/*`. That is the requirement; whether the bucket currently matches it is a verification item below.
+- Domain. The site URL changes when it leaves GitHub Pages, and `next.config.mjs` takes `basePath` from `NEXT_PUBLIC_BASE_PATH`, which needs changing if the site stops living under a path prefix. The repository has no CNAME.
+- `baseDirectory` in `amplify.yml`. This app sets `distDir: "out"` alongside `output: "export"` on Next.js 16, and Amplify's generated build spec for a Next.js 14+ export uses `.next`. With a hand-written `amplify.yml` the value is manual, so it has to be confirmed at the first build rather than assumed.
+- Build image Node version against Next.js 16. Amplify documents compute support for Next.js 12 to 15; this is a static export so that matrix does not apply, but the build image still has to be able to build it.
+- Whether the build needs R or Quarto. `npm run build` is `next build` and `_freeze/` is committed, so it probably does not, but confirm before the first build.
+
+### Verification
+- No workflow in this repository contains `configure-aws-credentials` or references an AWS secret.
+- The repository's Actions secrets list is empty of AWS keys.
+- `s3://cori.data.verse` is confirmed not publicly readable: public access block on, no bucket policy or ACL granting anonymous read, and an unauthenticated fetch of a real object from outside AWS returns 403.
+- `aws iam list-attached-role-policies` for the new service role returns only its scoped customer-managed policy, with `aws:SourceArn` and `aws:SourceAccount` conditions on the trust policy.
+- `enableAutoBuild` is false for every branch but `main`.
+- The site serves from the Amplify domain and GitHub Pages is off.
+
+### Sources (checked 2026-11-05)
+- [Deploying server-side rendered Next.js applications with Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-nextjs-app.html)
+- [Adding a service role with permissions to deploy backend resources](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-service-role.html)
+- [Identity-based policy examples for Amplify](https://docs.aws.amazon.com/amplify/latest/userguide/security_iam_id-based-policy-examples.html)
+- [Restricting access to branches](https://docs.aws.amazon.com/amplify/latest/userguide/access-control.html)
+- [Editing the build specification](https://docs.aws.amazon.com/amplify/latest/userguide/edit-build-settings.html)
+- [Amplify UpdateBranch API (enableAutoBuild)](https://docs.aws.amazon.com/cli/latest/reference/amplify/update-branch.html)
+
+### Addendum: the usage-monitoring pages and what the build actually needs (2026-11-05)
+
+Appended to the plan above, which stands as written. This addendum records a requirement the target shape does not yet account for, and the design decision that follows from it.
+
+#### The requirement, and why the GitHub secret existed
+
+The Data Verse is meant to publish pages that report on usage of the CORI data ecosystem itself — the `cori.data.*` packages and their S3 buckets. That is what `resources/monitoring-s3-access/index.qmd` and `resources/usage-reports/index.qmd` do. Those pages are the original reason an AWS access key and secret were attached to this repository: the GitHub Actions build had to be able to query the data in order to build the dashboards.
+
+The requirement is sound and stays. Two things about how it was met do not:
+
+- The credential carried no restrictions. It was an administrator-equivalent key for IAM user `jhall`, where the workflows needed read on one bucket plus query access to the monitoring tables.
+- It was assumed that a GitHub Actions secret would keep it secret. It does not. See "The rule this follows" above.
+
+Decided: GitHub Actions will not be used for this purpose. The monitoring pages are built on AWS or not at all.
+
+#### What a render of these pages requires
+
+Both pages are `eval: true` and query Athena live through `noctua` at render time. The `eval: false` sentence that used to appear in the monitoring page's prose was removed on 2026-11-05, so the live behaviour is now the documented behaviour. The permission set a renderer needs:
+
+| Permission | Why |
+|---|---|
+| `athena:StartQueryExecution`, `GetQueryExecution`, `GetQueryResults`, `StopQueryExecution` | the `noctua` connection and every `dbGetQuery` |
+| `glue:GetDatabase`, `GetTable`, `GetPartitions` on `cori_data_monitoring` | Athena resolves the table and its partition projection through the Glue catalog |
+| `s3:GetObject`, `PutObject`, `ListBucket` on `aws-athena-query-results-312512371189-us-east-1/cori-data-monitoring/*` | Athena writes every result set to the staging bucket before the client reads it |
+| `s3:GetObject`, `ListBucket` on `cori.data.verse/logs/*` | Athena scans the underlying log objects |
+
+That is substantially more than the "read on `prod/content/*` and nothing else" the target shape gives the Amplify service role, and it reaches the server access logs of twelve data buckets.
+
+#### Why this is not solved by moving the build to AWS
+
+Under Amplify, build-time code on the connected branch runs with the service role. A service role carrying Athena, Glue and staging write would therefore be reachable by anyone who can land code on that branch. That is the same shape of exposure as the GitHub secret, smaller and inside the AWS boundary, but not absent. Branch protection reduces it; it does not remove it.
+
+#### Decided direction: split the query from the build
+
+Separate the two, on the same reasoning the plan already uses to keep the dev-to-prod promotion out of the site build.
+
+| Job | Trigger | Role holds |
+|---|---|---|
+| Monitoring refresh | schedule — daily matches the existing `cache.extra` keyed on `Sys.Date()` | Athena, Glue, Athena staging write, read on `cori.data.verse/logs/*` |
+| Site build | push to the connected branch | read on `prod/content/*` and on the published monitoring results |
+
+The refresh job runs the queries and writes finished artifacts — the aggregated frames as parquet or CSV, or the rendered charts — under a prefix the site build can read. The chunks in both pages then read those artifacts instead of calling `dbGetQuery`. Consequences: the site build role stays minimal, no build-time code ever holds Athena access, and the pages become renderable by anyone without Athena permissions, including locally. Cost: one more moving part, and the numbers refresh on the job's schedule rather than at render time.
+
+#### Still to decide
+
+- Staleness. The pages already cache for a day, so they are not live now. If a day is acceptable, a scheduled refresh loses nothing; if some page needs to be fresher, that page needs a different answer.
+- Whether this content should be public at all. The monitoring page publishes per-caller detail: IAM user names for `local_iam` callers, hashed caller IPs, and self-declared `vended_tagged` labels. The page's own prose warns that a tag is not an identity. Who the audience is, is a separate decision from how the page is built, and it should be settled before either page leaves draft. Both had `draft: true` removed on 2026-11-05.
+- Where the refresh job runs. CodeBuild on a schedule, a Lambda, or an ECS task all fit; this needs choosing alongside the promotion job, which has the same shape and could be the same job.
+
+---
+
+*Last updated: 2026-11-05 (content plan above last updated 2026-09-02)*
