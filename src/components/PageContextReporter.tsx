@@ -8,12 +8,12 @@ import { formatPageContext, setPageContext } from "@cori.agent/deep-agents-conso
 
 /**
  * The public markdown for this environment's content (scripts/deploy-aws.sh sets it per
- * environment: sandbox reads dev/content, development reads prod/content). Path-style, because
+ * environment; sandbox and development both read dev/content). Path-style, because
  * the bucket's dotted name does not match S3's wildcard TLS certificate.
  */
 const CONTENT_BASE =
   process.env.NEXT_PUBLIC_CONTENT_BASE_URL?.replace(/\/$/, "") ||
-  "https://s3.us-east-1.amazonaws.com/cori.data.verse/prod/content";
+  "https://s3.us-east-1.amazonaws.com/cori.data.verse/dev/content";
 
 /** Route folders whose `[slug]` pages come from `content/<folder>/<slug>/index.md`. */
 const SLUG_ROUTES: [RegExp, string][] = [

@@ -14,9 +14,11 @@ STACK=CoriDataverseSite-$ENV_NAME
 # Each environment's content prefix in the cori.data.verse bucket: synced for the build,
 # and fetched by the browser for the agent's page context (PageContextReporter.tsx). The
 # bucket grants public GetObject on <prefix>/content/* (infra/cori-data-verse-bucket-policy.json).
+# Content prefixes follow `npm run render`'s branches: dev/content from non-main branches,
+# prod/content from main (for a future production site).
 case "$ENV_NAME" in
   sandbox)     CONTENT_PREFIX=dev ;;
-  development) CONTENT_PREFIX=prod ;;
+  development) CONTENT_PREFIX=dev ;;
   *) echo "unknown environment: $ENV_NAME" >&2; exit 1 ;;
 esac
 CONTENT=s3://cori.data.verse/$CONTENT_PREFIX/content/
