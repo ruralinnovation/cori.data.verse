@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Bitter } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import SiteConsoleShell from "@/components/SiteConsoleShell";
+import PageContextReporter from "@/components/PageContextReporter";
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -48,9 +50,14 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <Navbar />
-        <main>{children}</main>
-        <Footer />
+        {/* The deep-agents session console: signing in (navbar) opens it below the site. */}
+        <SiteConsoleShell>
+          {/* Tells the console which page is showing, with its markdown, for the agent. */}
+          <PageContextReporter />
+          <Navbar />
+          <main>{children}</main>
+          <Footer />
+        </SiteConsoleShell>
       </body>
     </html>
   );

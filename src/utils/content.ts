@@ -292,7 +292,8 @@ export function getMarkdownBody(
     if (fs.existsSync(altPath)) {
       return transform(fs.readFileSync(altPath, "utf-8"));
     }
-    return `> Content not found: ${mdPath}`;
+    // Relative to the project, so a build never publishes local folder names.
+    return `> Content not found: ${path.relative(process.cwd(), mdPath)}`;
   }
 
   return transform(fs.readFileSync(mdPath, "utf-8"));

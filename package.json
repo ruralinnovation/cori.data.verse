@@ -16,16 +16,22 @@
     "data"
   ],
   "dependencies": {
+    "@cori.agent/deep-agents-console": "file:../../amplify/data/functions/deep-agents/console",
+    "@langchain/core": "^1.4.0",
+    "@langchain/langgraph-sdk": "^1.18.1",
+    "@langchain/react": "^2.0.1",
+    "aws-amplify": "^6.22.2",
+    "langchain": "^1.6.5",
     "marked": "^18.0.3",
-    "next": "^16.2.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "next": "^16.4.6",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
   },
   "devDependencies": {
     "@mermaid-js/mermaid-cli": "^11.14.0",
     "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^9.2.1",
     "gray-matter": "^4.0.3",
@@ -39,16 +45,28 @@
   },
   "scripts": {
     "build": "next build",
+    "outputs:development": "scripts/outputs.sh development",
+    "outputs:sandbox": "scripts/outputs.sh sandbox",
+    "deploy:aws:development": "scripts/deploy-aws.sh development",
+    "deploy:aws:sandbox": "scripts/deploy-aws.sh sandbox",
+    "infra:diff:development": "cd infra && npx cdk diff -c env=development",
+    "infra:diff:sandbox": "cd infra && npx cdk diff -c env=sandbox",
+    "infra:deploy:development": "cd infra && npx cdk deploy -c env=development --require-approval broadening",
+    "infra:deploy:sandbox": "cd infra && npx cdk deploy -c env=sandbox --require-approval broadening",
+    "bucket-policy:diff": "aws s3api get-bucket-policy --bucket cori.data.verse --query Policy --output text | python3 -m json.tool --sort-keys > /tmp/cori-data-verse-policy.live.json && python3 -m json.tool --sort-keys infra/cori-data-verse-bucket-policy.json | diff /tmp/cori-data-verse-policy.live.json - && echo 'no difference'",
+    "bucket-policy:apply": "aws s3api put-bucket-policy --bucket cori.data.verse --policy file://infra/cori-data-verse-bucket-policy.json",
     "copy": "node scripts/copy-post-assets.js",
     "dev": "concurrently 'next dev' 'npm run watch:content'",
     "next": "next",
-    "prebuild": "npm run preprocess && npm run generate-index && npm run copy",
+    "prebuild": "npm run clean:content && npm run preprocess && npm run generate-index && npm run copy",
     "preprocess": "node scripts/preprocess-markdown.js",
     "generate-index": "node scripts/generate-search-index.js",
     "preview": "quarto preview",
     "render": "Rscript -e \"targets::tar_make()\"",
     "start": "python3 -m http.server -d out 3001",
     "type:check": "npx tsc --noEmit",
-    "watch:content": "chokidar 'content/**/*' -c 'npm run prebuild'"
+    "watch:content": "chokidar 'content/**/*' -c 'npm run prebuild'",
+    "console:refresh": "rm -rf node_modules/@cori.agent/deep-agents-console && npm install --no-audit --no-fund",
+    "clean:content": "rm -rf public/content"
   }
 }

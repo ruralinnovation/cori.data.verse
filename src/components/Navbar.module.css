@@ -49,6 +49,9 @@
 
 .nav ul {
   display: flex;
+  /* Text baselines line up, so the bordered Sign In / Sign Out button's label
+     sits on the same line as the links' labels. */
+  align-items: baseline;
   list-style: none;
   gap: 0.25rem;
   margin: 0;
@@ -70,6 +73,24 @@
 .nav a:hover {
   background: rgba(255, 255, 255, 0.1);
   text-decoration: none;
+}
+
+.authButton {
+  color: var(--color-cream);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.956rem;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.authButton:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .active {

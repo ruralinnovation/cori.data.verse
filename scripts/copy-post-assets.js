@@ -69,6 +69,10 @@ function copySingleFile(relPath) {
 // Blog posts: posts/<slug>/ → public/content/<slug>/
 let copied = copyAssets(POSTS_DIR, PUBLIC_CONTENT_DIR);
 
+// In apps/cori.data.verse there is no posts/ source folder: post assets arrive from
+// S3 as content/posts/<slug>/…, but pages link them as /content/<slug>/…
+copied += copyAssets(path.join(CONTENT_DIR, "posts"), PUBLIC_CONTENT_DIR);
+
 // Other content types: <type>/<slug>/ → public/content/<type>/<slug>/
 const CONTENT_TYPE_DIRS = ["datasets", "charts", "packages", "projects", "resources"];
 for (const type of CONTENT_TYPE_DIRS) {

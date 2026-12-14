@@ -177,7 +177,9 @@ function MarkdownImage(props: Record<string, unknown>) {
     "class" in props && props.class ==="no-lightbox" ||
     "alt" in props && props.alt === "The Center on Rural Innovation"
   ) {
-    return <img src={src} alt={(props.alt as string) || ""} width="25%" align="center"  />
+    // `align` is deprecated and gone from React 19's types, but kept so the page
+    // renders exactly as before; React still writes it to the DOM.
+    return <img src={src} alt={(props.alt as string) || ""} width="25%" {...({ align: "center" } as object)} />
   } else {
 
     return (

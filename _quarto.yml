@@ -13,6 +13,9 @@ project:
     - "projects/*/index.qmd"
     - "resources/index.qmd"
     - "resources/*/index.qmd"
+    # Draft whose inline R needs a knitr cache of Athena results (lost 2026-12-14);
+    # its last render (2026-10) stays in S3. Remove this line to render it again.
+    - "!resources/usage-reports/index.qmd"
 
 # Site shell (nav, footer, etc.) is now managed by NextJS.
 # See src/app/layout.tsx and src/components/

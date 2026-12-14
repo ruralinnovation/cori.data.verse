@@ -24,6 +24,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@cori.agent/amplify-outputs": [
+        "./amplify_outputs.json"
       ]
     },
     "target": "ES2017"

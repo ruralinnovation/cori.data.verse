@@ -1,0 +1,21 @@
+{
+  "name": "@cori.agent/dataverse-infra",
+  "private": true,
+  "description": "S3 + CloudFront hosting for the Rural Dataverse site. Deployed only from a Mac, never from CI.",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy --require-approval broadening"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.263.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "aws-cdk": "^2.1000.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.7.2"
+  }
+}

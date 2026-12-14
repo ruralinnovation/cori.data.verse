@@ -1,0 +1,52 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ServerAccessLogsDelivery",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "logging.s3.amazonaws.com"
+      },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::cori.data.verse/logs/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "312512371189"
+        },
+        "ArnLike": {
+          "aws:SourceArn": [
+            "arn:aws:s3:::cori.data.*",
+            "arn:aws:s3:::ruraldefinitions"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::cori.data.verse",
+        "arn:aws:s3:::cori.data.verse/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    },
+    {
+      "Sid": "PublicReadSiteContent",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::cori.data.verse/main/content/*",
+        "arn:aws:s3:::cori.data.verse/test/content/*",
+        "arn:aws:s3:::cori.data.verse/dev/content/*",
+        "arn:aws:s3:::cori.data.verse/prod/content/*"
+      ]
+    }
+  ]
+}
