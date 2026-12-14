@@ -14,15 +14,26 @@ STACK=CoriDataverseSite-$ENV_NAME
 # Each environment's content prefix in the cori.data.verse bucket: synced for the build,
 # and fetched by the browser for the agent's page context (PageContextReporter.tsx). The
 # bucket grants public GetObject on <prefix>/content/* (infra/cori-data-verse-bucket-policy.json).
+# Content prefixes follow `npm run render`'s branches: dev/content from non-main branches,
+# prod/content from main (for a future production site).
 case "$ENV_NAME" in
   sandbox)     CONTENT_PREFIX=dev ;;
-  development) CONTENT_PREFIX=prod ;;
+  development) CONTENT_PREFIX=dev ;;
   *) echo "unknown environment: $ENV_NAME" >&2; exit 1 ;;
 esac
 CONTENT=s3://cori.data.verse/$CONTENT_PREFIX/content/
 # Path-style: the bucket's dotted name does not match S3's wildcard TLS certificate.
 export NEXT_PUBLIC_CONTENT_BASE_URL=https://s3.us-east-1.amazonaws.com/cori.data.verse/$CONTENT_PREFIX/content
 DRY=""; [ "${2:-}" = "--dry-run" ] && DRY="--dryrun"
+
+# `npm run dev` shares this folder: its content watcher reruns prebuild (rm -rf public/content)
+# when the sync below changes content/, and `next dev` writes into out/ (distDir). Either
+# corrupts the build being uploaded (2026-12-14: half the site went missing). Refuse to run.
+if pgrep -f "$PWD/node_modules/.bin/(next dev|chokidar)" >/dev/null; then
+  echo "npm run dev (next dev or the content watcher) is running in $PWD." >&2
+  echo "Stop it first: it rebuilds public/content and writes to out/ during the deploy." >&2
+  exit 1
+fi
 
 [ "$(aws sts get-caller-identity --query Account --output text)" = 312512371189 ] || { echo "Not signed in to account 312512371189" >&2; exit 1; }
 out() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
