@@ -84,6 +84,8 @@ function readFrontmatter(filePath, slug) {
     categories: Array.isArray(data.categories) ? data.categories : [],
     tags: Array.isArray(data.tags) ? data.tags : [],
     featured: Boolean(data.featured),
+    // buildIndex skips drafts by this field; without it they were listed, linking to pages never built.
+    draft: data.draft === true,
   };
 }
 
