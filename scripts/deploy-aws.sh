@@ -62,3 +62,8 @@ if [ -z "$DRY" ]; then
   aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" --query Invalidation.Id --output text
 fi
 echo "done"
+# The site's address (the stack's SiteUrl). With a custom domain, also the CloudFront
+# address (CnameTarget), which works before the domain's CNAME points at it.
+echo "== site: $(out SiteUrl)"
+CNAME=$(out CnameTarget)
+if [ -n "$CNAME" ] && [ "$CNAME" != None ]; then echo "   also: https://$CNAME/"; fi
