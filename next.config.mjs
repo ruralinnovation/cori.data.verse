@@ -12,7 +12,7 @@ const nextConfig = {
   typescript: { ignoreBuildErrors: true },
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
   // The deep-agents session console (shared package, TypeScript source).
-  transpilePackages: ["@cori.agent/deep-agents-console"],
+  transpilePackages: ["@cori.agent/deep-agents"],
   turbopack: {
     root: __dirname,
     // The console reads this app's generated amplify_outputs.json

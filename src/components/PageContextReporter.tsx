@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-import { useAuth } from "@cori.agent/deep-agents-console/auth/AuthContext";
-import { formatPageContext, setPageContext } from "@cori.agent/deep-agents-console/lib/chat/page-context";
+import { useAuth } from "@cori.agent/deep-agents/console/auth/AuthContext";
+import { formatPageContext, readPageLinks, setPageContext, type PageLink } from "@cori.agent/deep-agents/console/lib/chat/page-context";
 
 /**
  * The public markdown for this environment's content (scripts/deploy-aws.sh sets it per
@@ -38,10 +38,16 @@ export function contentPathFor(pathname: string): string | null {
   return null;
 }
 
+/** Time for a newly opened page to render its content before its text is read (as in rih). */
+const SETTLE_MS = 800;
+
 /**
- * Tells the console which page is showing, with the page's markdown, on the first load and
- * on each navigation while signed in. The console sends it to the agent with the next
- * message, once per page per conversation (page-context.ts in the console package).
+ * Tells the console which page is showing, on the first load and on each navigation while
+ * signed in. Pages with a content file send its markdown; pages without one (the listings,
+ * such as /packages) send the visible text of <main>, read the way rih's reporter does,
+ * plus its links, whose paths visible text loses (markdown keeps them, so content pages don't need them).
+ * The console sends it to the agent with the next message, once per page per conversation
+ * (page-context.ts in the console package).
  */
 export default function PageContextReporter() {
   const pathname = usePathname();
@@ -59,6 +65,7 @@ export default function PageContextReporter() {
 
     void (async () => {
       let text: string | undefined;
+      let links: PageLink[] | undefined;
       if (sourceUrl) {
         try {
           const response = await fetch(sourceUrl, { signal: controller.signal });
@@ -66,6 +73,13 @@ export default function PageContextReporter() {
         } catch {
           // Aborted by a newer navigation, or unreachable: the note still names the page.
         }
+      } else {
+        // No content file: wait for the page to render, then read what it shows.
+        await new Promise((resolve) => window.setTimeout(resolve, SETTLE_MS));
+        if (controller.signal.aborted) return;
+        const main = document.querySelector<HTMLElement>("main");
+        text = main?.innerText?.trim() || undefined;
+        links = readPageLinks(main, process.env.NEXT_PUBLIC_BASE_PATH);
       }
       if (controller.signal.aborted) return;
       setPageContext({
@@ -77,6 +91,7 @@ export default function PageContextReporter() {
           title: document.title || undefined,
           sourceUrl: text ? sourceUrl : undefined,
           text,
+          links,
         }),
       });
     })();

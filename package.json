@@ -16,7 +16,7 @@
     "data"
   ],
   "dependencies": {
-    "@cori.agent/deep-agents-console": "file:../../amplify/data/functions/deep-agents/console",
+    "@cori.agent/deep-agents": "git+ssh://git@github.com/ruralinnovation/deep-agents.git#development",
     "@langchain/core": "^1.4.0",
     "@langchain/langgraph-sdk": "^1.18.1",
     "@langchain/react": "^2.0.1",
@@ -66,7 +66,19 @@
     "start": "python3 -m http.server -d out 3001",
     "type:check": "npx tsc --noEmit",
     "watch:content": "chokidar 'content/**/*' -c 'npm run prebuild'",
-    "console:refresh": "rm -rf node_modules/@cori.agent/deep-agents-console && npm install --no-audit --no-fund",
+    "console:refresh": "npm update @cori.agent/deep-agents --no-audit --no-fund",
     "clean:content": "rm -rf public/content"
+  },
+  "overrides": {
+    "@cori.agent/deep-agents": {
+      "react": "$react",
+      "react-dom": "$react-dom",
+      "aws-amplify": "$aws-amplify",
+      "langchain": "$langchain",
+      "@langchain/core": "$@langchain/core",
+      "@langchain/react": "$@langchain/react",
+      "@langchain/langgraph-sdk": "$@langchain/langgraph-sdk",
+      "markdown-to-jsx": "$markdown-to-jsx"
+    }
   }
 }

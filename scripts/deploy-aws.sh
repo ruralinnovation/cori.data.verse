@@ -47,8 +47,8 @@ echo "== content: $CONTENT -> content/"
 aws s3 sync "$CONTENT" content/ --delete --only-show-errors
 echo "== build"
 rm -rf out .next
-# The console package is installed as a copy (.npmrc install-links): take the
-# current deep-agents/console, not whatever copy node_modules last got.
+# The console comes from the deep-agents repo's development branch on GitHub
+# (package.json): move the lockfile to that branch's latest commit before building.
 npm run console:refresh
 NEXT_PUBLIC_BASE_PATH="" npm run build
 echo "== upload: out/ -> s3://$BUCKET"

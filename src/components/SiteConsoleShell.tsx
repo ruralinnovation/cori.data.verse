@@ -3,8 +3,8 @@
 import { type ReactNode, useMemo } from "react";
 import { useRouter } from "next/navigation";
 
-import { ConsoleShell } from "@cori.agent/deep-agents-console/ConsoleShell";
-import { createSiteNavigator } from "@cori.agent/deep-agents-console/lib/chat/page-navigation";
+import { ConsoleShell } from "@cori.agent/deep-agents/console/ConsoleShell";
+import { createSiteNavigator } from "@cori.agent/deep-agents/console/lib/chat/page-navigation";
 
 /**
  * The deep-agents console around the site, with on-site navigation for the agent's

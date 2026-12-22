@@ -1,0 +1,218 @@
+---
+title: cori.data.cog
+description: Access and analyze US Census Bureau Census of Governments finance data.
+  Read raw Census records or 576 harmonized financial indicators covering revenue,
+  expenditure, taxes, service charges, debt and assets for 1967 and 1970-2024, by
+  government, government type or county, with source provenance and validation.
+author: Lindsey D. Elliott
+date: '2026-12-14'
+categories:
+  - R Package
+  - Economic Indicators
+tags:
+  - Census of Governments
+  - COG
+  - Public Finance
+  - Local Government
+  - County-Level
+  - S3
+  - Tidy Data
+package:
+  name: cori.data.cog
+  githubUrl: https://github.com/ruralinnovation/cori.data.cog
+  installCommand: remotes::install_github("ruralinnovation/cori.data.cog")
+  status: development
+  version: 0.2.1
+  maintainer: Lindsey D. Elliott
+  featured: false
+usesDatasets:
+  - census-of-governments
+usesResources: []
+execute:
+  echo: true
+  warning: false
+  message: false
+editor:
+  markdown:
+    wrap: 72
+---
+
+## Overview
+
+The `cori.data.cog` package provides access to the US Census Bureau's
+government finance data from the Census of Governments and its annual
+surveys: what every county, municipality, township, school district and
+special district takes in, spends, owes and holds. The current release
+covers 1967 and 1970–2024.
+
+Census publishes these records as large, year-by-year files whose
+fields and item codes have changed over five decades. The package keeps
+the original records intact and adds **576 harmonized indicators** —
+named measures such as `Total_Revenue` or `Property_Tax`, calculated
+from Census fields using documented definitions — so the same concept
+can be followed across years. Six readers cover revenue, expenditure,
+taxes, service charges, debt and assets, and each can return individual
+governments, totals by government type within a county, or county
+totals.
+
+Every release is versioned, downloaded once over public HTTPS (no AWS
+credentials needed) and checked against its manifest before it can be
+queried. Results are tidy and long — one row per government or county,
+year and indicator — like the rest of the `cori.data` ecosystem.
+
+## Installation & Quick Start
+
+```{r}
+#| eval: false
+# install.packages("remotes")
+remotes::install_github("ruralinnovation/cori.data.cog")
+```
+
+```{r}
+#| eval: false
+library(cori.data.cog)
+
+# Download the complete release once (about 1.55 GB)
+download_cog_snapshot(data_dir = "data/cog")
+
+# Find indicators and their Census definitions
+get_cog_codebook()
+
+# Total revenue for each government in two New Hampshire counties
+get_government_revenue(
+  variables = "Total_Revenue", years = 2024,
+  geoids = c("33009", "33011")
+)
+```
+
+Values are in **thousands of nominal dollars**: a value of 120 is
+$120,000. Inflation adjustment and per-capita measures are left to the
+user.
+
+## What this data tells us about rural America
+
+Employment and business data describe a rural economy's private side.
+Government finance data describe the other half: whether the
+institutions that build and maintain a community's public assets —
+roads, schools, water systems, parks, emergency services — have the
+resources to do so. The Census of Governments records where that money
+comes from and where it goes, for counties, municipalities, townships,
+school districts and special districts, back to 1967.
+
+CORI's Seeds of Change public funding analysis used this
+data, inflation-adjusted, to compare rural and nonrural jurisdictions
+over a 45-year horizon. It documents a long-run divergence in fiscal
+capacity. Rural local governments have historically had narrower
+own-source revenue bases: they depend more on state and federal
+transfers and are less able to raise revenue from local economic
+activity. That reflects structural economics more than policy alone —
+lower population density, smaller commercial tax bases, and the cost of
+delivering services across a larger area.
+
+The consequence is something labor-market and business data cannot
+show. Where fiscal capacity is constrained, communities may be unable
+to maintain or improve the public assets that support quality of life
+and economic competitiveness, even when private economic conditions are
+improving. Revenue composition, spending by function and debt over time
+show whether a rural community's institutions can invest in its own
+future.
+
+Reading the data well matters. Keep government types separate before
+combining them: a county government's budget covers different
+activities from the combined finances of its municipalities, townships,
+school districts and special districts. County totals sum assigned
+government records; they are not consolidated accounts and do not
+isolate spending on rural residents. Pair county FIPS codes with a
+stated rural classification and year — for example from
+[`ruraldefinitions`](/packages/ruraldefinitions/).
+
+## Raw and harmonized data
+
+| `layer` | Contents | Property-tax example |
+|---|---|---|
+| `"raw"` | Released Census financial fields and item codes | `"Property Tax"` through 2011; `"T01"` from 2012 |
+| `"harmonized"` (default) | Named indicators calculated from Census fields using documented definitions | `"Property_Tax"` |
+
+```{r}
+#| eval: false
+# The same concept across years, harmonized
+get_government_taxes(
+  variables = "Property_Tax", years = c(2000, 2024),
+  geoids = "50027"
+)
+
+# The original Census field for an earlier year
+get_government_taxes(
+  layer = "raw", variables = "Property Tax", years = 2000,
+  geoids = "50027"
+)
+```
+
+`read_cog_source()` returns the native source tables with their
+identifiers and flags. Not every indicator exists in every year; the
+codebook (`get_cog_codebook()`) records definitions and historical
+comparability notes. Missing source values stay missing — an absent
+item does not by itself establish a zero.
+
+## Governments and geography
+
+| `aggregation` | One row for each |
+|---|---|
+| `"entity"` (default) | Government, year and indicator |
+| `"government_type"` | County, government type, year and indicator |
+| `"county"` | County, year and indicator |
+
+| Code | Government type |
+|---|---|
+| `0` | State |
+| `1` | County |
+| `2` | Municipality |
+| `3` | Township |
+| `4` | Special district |
+| `5` | School district |
+
+```{r}
+#| eval: false
+# Expenditure totals by government type within each county
+get_government_expenditures(
+  variables = "Total_Expenditure", years = 2024,
+  geoids = c("33009", "33011"), aggregation = "government_type"
+)
+```
+
+County aggregates include government types 1–5 with an assigned county
+FIPS code, summing released records without survey weights. Transfers
+between governments can be counted more than once, and a district's
+county of location may differ from its service area. Aggregate results
+include `n_records` and `n_reported`; check `get_cog_coverage()` when
+comparing years.
+
+## Getting started
+
+The [Working with Census government finance data
+vignette](https://github.com/ruralinnovation/cori.data.cog/blob/main/vignettes/getting-started.Rmd)
+walks through every financial reader, county aggregation and large
+extracts using a small synthetic dataset. The [package reference
+site](https://ruralinnovation.github.io/cori.data.cog) documents every
+function.
+
+## Related
+
+- **Dataset:** Census of Governments (`census-of-governments`, page
+  coming)
+- **Packages:** [`ruraldefinitions`](/packages/ruraldefinitions/) for
+  rural classifications; [`cori.data`](/packages/cori-data/), the
+  umbrella package
+- **Projects:** RWJF Seeds of Change — Public Funding Analysis
+  (`rwjf-seeds-of-change-public-funding`, page coming)
+
+::: callout-note
+Source: US Census Bureau, [government finance
+program](https://www.census.gov/programs-surveys/gov-finances.html)
+(Census of Governments and Annual Survey of State and Local Government
+Finances). Values are thousands of nominal dollars. Financial concepts
+and item codes follow the Census [Government Finance and Employment
+Classification Manual
+(2006)](https://www2.census.gov/programs-surveys/govs/about/2006_classification_manual.pdf).
+`get_attribution()` returns the full source and attribution text.
+:::
